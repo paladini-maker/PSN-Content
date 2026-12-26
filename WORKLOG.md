@@ -1,5 +1,13 @@
 # PSN-Content — registro de continuidade
 
+
+## Vimm PS3 direct-download integration — 2026-12-25
+- Added a metadata-only Vimm PS3 index with 1,178 unique item IDs from the numeric page and A–Z listing (27 pages; 1,184 raw rows, six duplicate IDs removed): `resources/database/content/external/vimm_ps3.tsv`.
+- The Games catalogue reads this additional external source. Vimm entries are marked separately, use synthetic catalog IDs, and do not enter the RAP/license path. MGS4 is indexed as Vimm item 25243, version 2.00.
+- The detail action does not link to or navigate to Vimm item pages. On click it retrieves the current item page in the background through the existing CORS-enabled `proxy.ps3-pro.workers.dev` GET proxy, extracts the current official POST fields, then submits them to `https://dl3.vimm.net/`. The token is fetched per click and is not saved in the repository or catalogue.
+- Validation: front-end bundle compiles with `new Function`; catalog rows were parsed from all 27 index pages. MGS4's current page exposes the official POST form and a selected 2.00 media option. No download POST was sent and no live PS3-browser test was possible in this round.
+- Limitation: direct transfer depends on Vimm keeping the current form contract and the existing proxy continuing to return Vimm HTML with its CORS headers. Titles without an active download form are reported unavailable rather than opening the Vimm page.
+
 Atualize este arquivo em cada rodada. Leia AGENTS.md e confira o HEAD remoto antes de iniciar.
 
 ## Pacote local em teste — 21/12/2026
