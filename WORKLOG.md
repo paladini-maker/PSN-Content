@@ -1,3 +1,9 @@
+## Vimm endpoint host validation — 2026-12-25
+- Removed the single-host restriction to \`dl3.vimm.net\` from both frontends. Each action now uses the exact \`action\` supplied by the current official Vimm form rather than constructing a fixed destination.
+- Endpoint validation accepts HTTPS URLs on \`vimm.net\` and its subdomains (including form hosts such as \`dl3.vimm.net\`, \`download2.vimm.net\`, and \`download3.vimm.net\`), while rejecting HTTP, unrelated domains, lookalike suffixes, credentials, and non-default ports.
+- Classic normalizes protocol-relative actions to HTTPS and submits to that normalized action. Modern resolves the form action against the official item URL and submits to the resulting HTTPS Vimm URL.
+- Validation: checked ten live PS3 item pages; all ten currently declare \`//dl3.vimm.net/\`. Cross-checked published Vimm form examples using other Vimm-owned hosts. Static host-allowlist test cases and JavaScript syntax checks passed. No real download POST was sent.
+
 ## Vimm folder + decrypted ISO buttons in Classic and Modern — 2026-12-25
 - Classic now loads the fork-owned Vimm PS3 title index alongside the existing Games sources. Both the normal category path and history-restore path include the TSV.
 - Added FOLDER and ISO buttons to Classic game cards (grid and list) and the details modal. The actions retrieve the current Vimm form in the background, use its live token and selected media/version, then submit directly to the official \`dl3.vimm.net\` POST endpoint without opening the Vimm item page. Folder uses the default form format; ISO sends \`alt=1\`.

@@ -3868,9 +3868,12 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 					return;
 				}
 				var method = String(sourceForm.getAttribute('method') || 'GET').toUpperCase();
-				var action = String(sourceForm.getAttribute('action') || '');
-				if (method !== 'POST' || !/^(?:https:)?\/\/dl3\.vimm\.net\/?$/i.test(action)) {
-					fail('Vimm changed its official download endpoint; the request was stopped.');
+				var action = String(sourceForm.getAttribute('action') || '').replace(/^\s+|\s+$/g, '');
+				if (action.indexOf('//') === 0) action = 'https:' + action;
+				else if (action.charAt(0) === '/') action = 'https://vimm.net' + action;
+				var trustedVimmAction = /^https:\/\/(?:[a-z0-9-]+\.)*vimm\.net(?::443)?(?:\/[^#]*)?(?:#.*)?$/i.test(action);
+				if (method !== 'POST' || !trustedVimmAction) {
+					fail('Vimm returned an unsupported or non-secure download endpoint; the request was stopped.');
 					return;
 				}
 				var mediaInput = sourceForm.querySelector('input[name="mediaId"]');
@@ -3891,7 +3894,7 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 				}
 				var postForm = document.createElement('form');
 				postForm.method = 'POST';
-				postForm.action = 'https://dl3.vimm.net/';
+				postForm.action = action;
 				postForm.acceptCharset = 'UTF-8';
 				postForm.style.display = 'none';
 				postForm.appendChild(classicCreateVimmPostInput('mediaId', mediaId));
