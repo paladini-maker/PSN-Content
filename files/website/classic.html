@@ -6018,8 +6018,10 @@ function restorePreviousState() {
 				var vimmMatches = vimmRowsByTitleRegion[vimmMatchKey];
 				var vimmRowId = classicGetVimmIdFromUrl(vimmRow && vimmRow[3]);
 
-				if (vimmRowId && officialMatches && officialMatches.length === 1 && vimmMatches && vimmMatches.length === 1) {
-					officialMatches[0].classicVimmId = vimmRowId;
+				if (vimmRowId && officialMatches && officialMatches.length > 0 && vimmMatches && vimmMatches.length === 1) {
+					for (var officialIndex = 0; officialIndex < officialMatches.length; officialIndex++) {
+						officialMatches[officialIndex].classicVimmId = vimmRowId;
+					}
 				} else {
 					db_local.push(vimmRow);
 				}
