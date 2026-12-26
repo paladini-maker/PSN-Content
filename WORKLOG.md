@@ -1,3 +1,4 @@
+- Added a versioned query string to the Modern Vimm module preload and script URL so clients do not keep the cached pre-fix JavaScript.
 ## Restore Vimm actions on official PSN game entries — 2026-12-25
 - Fixed Classic title/region matching so one unique Vimm row is attached to all matching official PSN rows; duplicate official catalogue rows no longer suppress FOLDER/ISO.
 - Added the same title/region cross-index to Modern. Matching Vimm-only rows are folded into their official PSN game entries, with the original PKG action preserved and FOLDER/ISO appended.
