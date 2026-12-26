@@ -1356,6 +1356,25 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 	var f = document.forms.engine;
 	var PROXY_URL = "https://proxy.ps3-pro.workers.dev/";
 	var CLASSIC_VIMM_PS3_TSV_URL = "https://raw.githubusercontent.com/paladini-maker/PSN-Content/main/resources/database/content/external/vimm_ps3.tsv";
+
+    function classicNormalizeVimmTitle(value) {
+        return String(value || '').toLowerCase()
+            .replace(/&amp;/g, 'and')
+            .replace(/&/g, 'and')
+            .replace(/[^a-z0-9]+/g, '');
+    }
+
+    function classicGetVimmIdFromUrl(value) {
+        var match = /^vimm:\/\/(\d{1,8})$/i.exec(String(value || ''));
+        return match ? match[1] : '';
+    }
+
+    function classicAddVimmActionButtons(buttons, vimmId) {
+        var id = String(vimmId || '').replace(/^\s+|\s+$/g, '');
+        if (!buttons || !/^\d{1,8}$/.test(id)) return;
+        buttons.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\'' + id + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
+        buttons.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\'' + id + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
+    }
 	var URL_DB_DLC = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/master/resources/database/content/official/dlcs.tsv";
 	var URL_DB_AVATAR = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/master/resources/database/content/official/avatars.tsv";
 	var URL_DB_THEMES = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/master/resources/database/content/official/themes.tsv";
@@ -5177,12 +5196,9 @@ function restorePreviousState() {
 			var btnsObj = {};
 			
 			var vimm_match_h = /^vimm:\/\/(\d{1,8})$/i.exec(String(url_h || ""));
-			if (vimm_match_h) {
-				btnsObj.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\''
-					+ vimm_match_h[1] + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
-				btnsObj.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\''
-					+ vimm_match_h[1] + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
-			} else if (url_h.indexOf("|") !== -1) {
+            if (vimm_match_h) {
+                classicAddVimmActionButtons(btnsObj, vimm_match_h[1]);
+            } else if (url_h.indexOf("|") !== -1) {
 				if (!is_ps3_h) {
 					var partCount_h = url_h.split("|").length;
 					btnsObj.pkg = '<a href="#" onclick="downloadAllParts(\'' + url_h + '\', \'' + safeFileName_h + '\', \'' + versionNum_h + '\'); return false;" class="pkg-multi-btn">PKG (' + partCount_h + ')</a>';
@@ -5204,7 +5220,9 @@ function restorePreviousState() {
 				btnsObj.pkg = '<a href="' + finalLink_h + '" class="pkg-btn">PKG</a>';
 			}
 
-			if (!classicShouldHideChildShortcut(tid_h, 'updates') && !is_ps3_h && (cat_h === 'games' || cat_h === 'apps') && upd_map_h && upd_map_h[tid_h]) {
+			if (row_h.classicVimmId) classicAddVimmActionButtons(btnsObj, row_h.classicVimmId);
+
+            if (!classicShouldHideChildShortcut(tid_h, 'updates') && !is_ps3_h && (cat_h === 'games' || cat_h === 'apps') && upd_map_h && upd_map_h[tid_h]) {
 				btnsObj.upd = '<a href="#" class="upd-btn" onclick="openGameUpdates(\''+tid_h+'\');return false;">UPD</a>';
 			}
 
@@ -6065,24 +6083,50 @@ function restorePreviousState() {
 			var db_local = [];
 			var temp_map = g_tempMap;
 			var keys = [];
+			var vimmRows = [];
+			var officialRowsByTitleRegion = {};
+			var vimmRowsByTitleRegion = {};
 			var has_prop = Object.prototype.hasOwnProperty;
 
 			for (var k in temp_map) {
-				if (has_prop.call(temp_map, k)) {
-					keys.push(k);
+				if (has_prop.call(temp_map, k)) keys.push(k);
+			}
+
+			for (var i = 0; i < keys.length; i++) {
+				var row = temp_map[keys[i]];
+				var vimmId = classicGetVimmIdFromUrl(row && row[3]);
+				var matchKey = classicNormalizeVimmTitle(row && row[2]) + "|" + String(row && row[1] || '').toUpperCase();
+
+				if (vimmId) {
+					vimmRows.push(row);
+					if (!vimmRowsByTitleRegion[matchKey]) vimmRowsByTitleRegion[matchKey] = [];
+					vimmRowsByTitleRegion[matchKey].push(row);
+				} else {
+					db_local.push(row);
+					if (!officialRowsByTitleRegion[matchKey]) officialRowsByTitleRegion[matchKey] = [];
+					officialRowsByTitleRegion[matchKey].push(row);
+				}
+				temp_map[keys[i]] = null;
+			}
+
+			for (var v = 0; v < vimmRows.length; v++) {
+				var vimmRow = vimmRows[v];
+				var vimmMatchKey = classicNormalizeVimmTitle(vimmRow && vimmRow[2]) + "|" + String(vimmRow && vimmRow[1] || '').toUpperCase();
+				var officialMatches = officialRowsByTitleRegion[vimmMatchKey];
+				var vimmMatches = vimmRowsByTitleRegion[vimmMatchKey];
+				var vimmRowId = classicGetVimmIdFromUrl(vimmRow && vimmRow[3]);
+
+				if (vimmRowId && officialMatches && officialMatches.length === 1 && vimmMatches && vimmMatches.length === 1) {
+					officialMatches[0].classicVimmId = vimmRowId;
+				} else {
+					db_local.push(vimmRow);
 				}
 			}
 
-			var total = keys.length;
-			for (var i = 0; i < total; i++) {
-				var key = keys[i];
-				db_local.push(temp_map[key]);
-				temp_map[key] = null;
-			}
-
 			DB = db_local;
-			g_tempMap = {}; 
+			g_tempMap = {};
 			keys = null;
+			vimmRows = null;
 			g_isFetching = false;
 		}
 
@@ -9635,12 +9679,9 @@ function restorePreviousState() {
 		var btnsObj = {};
 
 		var vimm_match_h = url_h ? /^vimm:\/\/(\d{1,8})$/i.exec(String(url_h)) : null;
-		if (vimm_match_h) {
-			btnsObj.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\''
-				+ vimm_match_h[1] + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
-			btnsObj.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\''
-				+ vimm_match_h[1] + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
-		} else if (url_h && url_h.indexOf("|") !== -1) {
+        if (vimm_match_h) {
+            classicAddVimmActionButtons(btnsObj, vimm_match_h[1]);
+        } else if (url_h && url_h.indexOf("|") !== -1) {
 			if (!is_ps3_h) {
 				var urlArray_h = url_h.split("|");
 				btnsObj.pkg = '<a href="#" data-urls="' + url_h + '" onclick="downloadAllParts(this.getAttribute(\'data-urls\'), \'' + safeFileName_h + '\', \'' + version_h + '\'); return false;" class="pkg-multi-btn">PKG (' + urlArray_h.length + ')</a>';
@@ -9663,7 +9704,9 @@ function restorePreviousState() {
 			btnsObj.pkg = '<a href="' + finalLink_h + '" class="pkg-btn">PKG</a>';
 		}
 		
-		if (!classicShouldHideChildShortcut(id_h, 'updates') && (cat_h === 'games' || cat_h === 'apps') && !is_ps3_h) {
+		if (row_h.classicVimmId) classicAddVimmActionButtons(btnsObj, row_h.classicVimmId);
+
+        if (!classicShouldHideChildShortcut(id_h, 'updates') && (cat_h === 'games' || cat_h === 'apps') && !is_ps3_h) {
 			if (typeof g_updateExists !== 'undefined' && g_updateExists[id_h]) {
 				btnsObj.upd = '<a href="#" class="upd-btn" onclick="closeModal(); openGameUpdates(\'' + id_h + '\'); return false;">UPDATE</a>';
 			}

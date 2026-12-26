@@ -1,3 +1,9 @@
+## Vimm actions merged into Classic PSN game cards — 2026-12-25
+- Classic now joins Vimm FOLDER/ISO actions to an official PSN game card when title and region match exactly and the match is unambiguous. Existing PKG and RAP actions remain on the same card and in the details modal.
+- Vimm-only entries remain visible as standalone records when no unique same-region PSN match exists. Ambiguous title/region matches and duplicate Vimm entries are deliberately not auto-merged.
+- Verified the current source indexes contain an exact US match for Metal Gear Solid 4: Guns of the Patriots (one official US game record and one Vimm item, ID 25243); the matching card receives FOLDER/ISO actions.
+- Static validation: inline Classic scripts parse; title/region matching rules were evaluated against the current official + pending game indexes and Vimm PS3 index. No browser interaction or real download POST was performed.
+
 ## Vimm endpoint host validation — 2026-12-25
 - Removed the single-host restriction to \`dl3.vimm.net\` from both frontends. Each action now uses the exact \`action\` supplied by the current official Vimm form rather than constructing a fixed destination.
 - Endpoint validation accepts HTTPS URLs on \`vimm.net\` and its subdomains (including form hosts such as \`dl3.vimm.net\`, \`download2.vimm.net\`, and \`download3.vimm.net\`), while rejecting HTTP, unrelated domains, lookalike suffixes, credentials, and non-default ports.
