@@ -1897,7 +1897,7 @@ pkgButtonHtml = `<a style="cursor: pointer;" title="Download PKG (${partsCount} 
 }else{
 pkgButtonHtml = `<a style="cursor: pointer;" title="Download PKG" class="btn-mini btn-pkg" onclick="smartDownload(event, 'single', '${game.url}', '${escapedName}', '${game.version}', this, ${game.sizeBytes || 0}, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-download"></i> PKG</a>`;
 }
-if(!game.isVimmSource && /^\\d{1,8}$/.test(String(game.vimmId || ''))){
+if(!game.isVimmSource && /^\d{1,8}$/.test(String(game.vimmId || ''))){
 const vimmId=String(game.vimmId);
 pkgButtonHtml += ` <a style="cursor:pointer" title="Download Vimm JailBreak folder" class="btn-mini btn-pkg" onclick="smartDownload(event, 'vimm-folder', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-folder"></i> FOLDER</a> <a style="cursor:pointer" title="Download Vimm decrypted ISO" class="btn-mini btn-pkg btn-multi" onclick="smartDownload(event, 'vimm-iso', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-compact-disc"></i> ISO</a>`;
 }
@@ -17504,7 +17504,7 @@ for(const entry of data){
 if(!entry?.isVimmSource)continue;
 const vimmId=String(entry.vimmId||'').trim();
 const region=String(entry.region||'').trim().toUpperCase();
-if(!/^\\d{1,8}$/.test(vimmId)||!region)continue;
+if(!/^\d{1,8}$/.test(vimmId)||!region)continue;
 const names=new Set([entry.rawName,entry.cleanName,entry.name,entry.title]
 .map(normalizeVimmStoreMatchTitle).filter(Boolean));
 for(const name of names){
@@ -17518,7 +17518,7 @@ record.entries.push(entry);
 if(!byTitleRegion.size)return;
 const matchedVimmIds=new Set();
 for(const game of data){
-if(game?.isVimmSource||! /^[A-Z]{4}\\d{5}$/i.test(String(game?.id||'')))continue;
+if(game?.isVimmSource||! /^[A-Z]{4}\d{5}$/i.test(String(game?.id||'')))continue;
 const region=String(game.region||'').trim().toUpperCase();
 if(!region)continue;
 const names=new Set([game.rawName,game.cleanName,game.name,game.title]
