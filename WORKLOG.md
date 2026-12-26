@@ -1,3 +1,10 @@
+## Fork GitHub Pages entry-point routing — 2026-12-25
+- Fixed `files/index.html`: desktop and PS3 redirects are now relative to the current Pages origin instead of hardcoding `ps3-pro.github.io`.
+- Added `files/website/index.html` as the missing entry route; it selects the local `modern.html` or `classic.html` beside it.
+- Intended fork URLs: `https://paladini-maker.github.io/PSN-Content/files/`, `https://paladini-maker.github.io/PSN-Content/files/website/`, and the direct modern page at `https://paladini-maker.github.io/PSN-Content/files/website/modern.html`.
+- Validation: confirmed the prior redirect target was hardcoded to the upstream owner; confirmed `files/website/index.html` did not exist; reviewed the new relative redirects and committed files. No workflows were modified.
+- Limitation: the new build has not yet been confirmed served by GitHub Pages, so live redirect behavior remains pending deployment/cache refresh.
+
 # PSN-Content — registro de continuidade
 
 
