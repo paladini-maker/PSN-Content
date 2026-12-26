@@ -1,3 +1,9 @@
+## Vimm redirects isolated from the catalogue — 2026-12-25
+- Classic and Modern now submit the official Vimm POST form to a persistent, off-screen iframe instead of navigating the main PSN catalogue window to Vimm's download host. File responses can still be handled as browser downloads; HTML redirects/errors remain isolated from the catalogue page.
+- Added a direct link to the matching official Vimm Vault page beside the action as a fallback when the background POST does not start a file. The native page keeps Vimm's own page context, JavaScript and download flow.
+- Kept the live form's action host, mediaId, optional ISO `alt=1`, and token handling unchanged. No guessed GET download URL or host-specific shortcut was introduced.
+- Static validation: all ten Classic inline scripts and the Modern Vimm module parse successfully; verified both form submissions target named hidden frames and fallback links use the matching Vimm item ID. A real Vimm POST/browser download was not performed, so acceptance of the cross-origin POST remains unverified.
+
 ## Classic data source branch URLs repaired — 2026-12-25
 - Updated Classic's 30 direct PSN-Content raw URLs and three Recently-Played-Games raw URLs from the removed `master` branch to `main`. Both upstream repositories now expose `main` as their only branch; the previous games.tsv URL returned 404, stopping the sequential Classic database loader before it could reach the Vimm index.
 - The Vimm merge now only considers official-style PSN title IDs (four letters + five digits) as potential targets; external and synthetic rows remain standalone and cannot accidentally absorb Vimm buttons.

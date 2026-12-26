@@ -11275,6 +11275,34 @@ jobs = parts.map((url,i)=>({...common,kind:'pkg',url,part:i+1,partCount:parts.le
 if(withRap && hasValidRapDownload(game))jobs.push({...common,kind:'rap',url:LICENSE_REPO_RAP_BASE_URL + game.contentId + '.rap',history:false});
 return jobs;
 }
+function ensureVimmDownloadFrame(){
+const frameId='psn-vimm-download-frame';
+let frame=document.getElementById(frameId);
+if(frame)return frame;
+frame=document.createElement('iframe');
+frame.id=frameId;
+frame.name=frameId;
+frame.title='Vimm download response';
+frame.tabIndex=-1;
+frame.setAttribute('aria-hidden','true');
+frame.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+document.body.appendChild(frame);
+return frame;
+}
+function addVimmNativeFallbackLink(button,id){
+if(!button?.parentNode)return;
+const parent=button.parentNode;
+if(parent.querySelector('a[data-vimm-fallback-id="'+id+'"]'))return;
+const link=document.createElement('a');
+link.className='vimm-native-fallback';
+link.dataset.vimmFallbackId=id;
+link.href='https://vimm.net/vault/'+id;
+link.target='_blank';
+link.rel='noopener noreferrer';
+link.textContent='Open Vimm page if the download does not start';
+link.style.cssText='display:inline-block;margin:4px 5px 0;font-size:11px;color:#b8d9ff;text-decoration:underline;';
+button.insertAdjacentElement('afterend',link);
+}
 async function startVimmOfficialDownload(vimmId,safeName,formatValue,btnElement){
 const id=String(vimmId||'').trim();
 if(!/^\d{1,8}$/.test(id))throw new Error('Invalid Vimm item ID.');
@@ -11305,13 +11333,15 @@ if(!/^\d{1,8}$/.test(mediaId)||!/^[A-Za-z0-9+/=_-]{20,512}$/.test(token))throw n
 const fields=[['mediaId',mediaId]];
 if(String(formatValue)==='1')fields.push(['alt','1']);
 fields.push(['token',token]);
+const downloadFrame=ensureVimmDownloadFrame();
 const postForm=document.createElement('form');
-postForm.method='POST';postForm.action=action.href;postForm.acceptCharset='UTF-8';postForm.style.display='none';
+postForm.method='POST';postForm.action=action.href;postForm.target=downloadFrame.name;postForm.acceptCharset='UTF-8';postForm.style.display='none';
 for(const [name,value] of fields){
 const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;postForm.appendChild(input);
 }
 document.body.appendChild(postForm);
-if(typeof window.showToastNotification==='function')window.showToastNotification('Vimm Download','Submitting the official download request…');
+addVimmNativeFallbackLink(btnElement,id);
+if(typeof window.showToastNotification==='function')window.showToastNotification('Vimm Download','Request sent in the background. Use the Vimm page link beside the button if no file starts.');
 HTMLFormElement.prototype.submit.call(postForm);
 setTimeout(()=>{if(postForm.isConnected)postForm.remove();btnElement?.removeAttribute("aria-busy");},10000);
 if(typeof playUiSuccess==='function')playUiSuccess();

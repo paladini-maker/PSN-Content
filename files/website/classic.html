@@ -1375,6 +1375,40 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
         buttons.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\'' + id + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
         buttons.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\'' + id + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
     }
+
+    function classicEnsureVimmDownloadFrame() {
+        var frameId = 'classic-vimm-download-frame';
+        var frame = document.getElementById(frameId);
+        if (frame) return frame;
+
+        frame = document.createElement('iframe');
+        frame.id = frameId;
+        frame.name = frameId;
+        frame.title = 'Vimm download response';
+        frame.tabIndex = -1;
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+        document.body.appendChild(frame);
+        return frame;
+    }
+
+    function classicAddVimmFallbackLink(button, vimmId) {
+        if (!button || !button.parentNode) return;
+        var id = String(vimmId || '');
+        var links = button.parentNode.getElementsByTagName('a');
+        for (var i = 0; i < links.length; i++) {
+            if (links[i].getAttribute('data-vimm-fallback-id') === id) return;
+        }
+        var link = document.createElement('a');
+        link.className = 'vimm-native-fallback';
+        link.setAttribute('data-vimm-fallback-id', id);
+        link.href = 'https://vimm.net/vault/' + id;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Open Vimm page if the download does not start';
+        link.style.cssText = 'display:inline-block;margin:4px 5px 0;font-size:11px;color:#b8d9ff;text-decoration:underline;';
+        button.insertAdjacentElement('afterend', link);
+    }
 	var URL_DB_DLC = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/main/resources/database/content/official/dlcs.tsv";
 	var URL_DB_AVATAR = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/main/resources/database/content/official/avatars.tsv";
 	var URL_DB_THEMES = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/main/resources/database/content/official/themes.tsv";
@@ -3911,15 +3945,18 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 					fail('Vimm returned incomplete or invalid download credentials.');
 					return;
 				}
+				var downloadFrame = classicEnsureVimmDownloadFrame();
 				var postForm = document.createElement('form');
 				postForm.method = 'POST';
 				postForm.action = action;
+				postForm.target = downloadFrame.name;
 				postForm.acceptCharset = 'UTF-8';
 				postForm.style.display = 'none';
 				postForm.appendChild(classicCreateVimmPostInput('mediaId', mediaId));
 				if (format === '1') postForm.appendChild(classicCreateVimmPostInput('alt', '1'));
 				postForm.appendChild(classicCreateVimmPostInput('token', token));
 				document.body.appendChild(postForm);
+				classicAddVimmFallbackLink(button, id);
 				try {
 					if (window.HTMLFormElement && HTMLFormElement.prototype.submit) {
 						HTMLFormElement.prototype.submit.call(postForm);
