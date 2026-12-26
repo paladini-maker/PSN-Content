@@ -1850,7 +1850,7 @@ const coverMissing = cat !== 'avatars' && cat !== 'themes' &&
 const cachedStatic = byCategory.get(key);
 const cleanName = String(game.cleanName || '');
 if(cachedStatic && cachedStatic.metadataRevision === metadataRevision &&
-cachedStatic.storeRevision === storeRevision && cachedStatic.coverMissing === coverMissing &&
+cachedStatic.storeRevision === storeRevision && cachedStatic.vimmId === game.vimmId && cachedStatic.coverMissing === coverMissing &&
 cachedStatic.meta.cleanName === cleanName &&
 cachedStatic.id === game.id && cachedStatic.titleId === game.titleId &&
 cachedStatic.contentId === game.contentId && cachedStatic.region === game.region &&
@@ -1860,7 +1860,7 @@ cachedStatic.sizeBytes === game.sizeBytes && cachedStatic.rawName === game.rawNa
 cachedStatic.name === game.name && cachedStatic.title === game.title &&
 cachedStatic.contentID === game.contentID && cachedStatic.titleID === game.titleID)))return cachedStatic.meta;
 const record ={metadataRevision,storeRevision,coverMissing,
-id:game.id,titleId:game.titleId,contentId:game.contentId,region:game.region,
+id:game.id,titleId:game.titleId,contentId:game.contentId,region:game.region,vimmId:game.vimmId,
 cTag:game.cTag,overrideKey:game.__metadataOverrideKey,
 url:game.url,version:game.version,sizeBytes:game.sizeBytes,
 rawName:game.rawName,name:game.name,title:game.title,
@@ -1896,6 +1896,10 @@ const partsCount = modalGameUrl.split('|').length;
 pkgButtonHtml = `<a style="cursor: pointer;" title="Download PKG (${partsCount} parts)" class="btn-mini btn-pkg btn-multi" onclick="smartDownload(event, 'multi', '${game.url}', '${escapedName}', '${game.version}', this, ${game.sizeBytes || 0}, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-layer-group"></i> PKG (${partsCount})</a>`;
 }else{
 pkgButtonHtml = `<a style="cursor: pointer;" title="Download PKG" class="btn-mini btn-pkg" onclick="smartDownload(event, 'single', '${game.url}', '${escapedName}', '${game.version}', this, ${game.sizeBytes || 0}, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-download"></i> PKG</a>`;
+}
+if(!game.isVimmSource && /^\\d{1,8}$/.test(String(game.vimmId || ''))){
+const vimmId=String(game.vimmId);
+pkgButtonHtml += ` <a style="cursor:pointer" title="Download Vimm JailBreak folder" class="btn-mini btn-pkg" onclick="smartDownload(event, 'vimm-folder', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-folder"></i> FOLDER</a> <a style="cursor:pointer" title="Download Vimm decrypted ISO" class="btn-mini btn-pkg btn-multi" onclick="smartDownload(event, 'vimm-iso', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-compact-disc"></i> ISO</a>`;
 }
 const displayVersion = game.version ? String(game.version).replace(/v/gi,'').trim():'';
 const meta = baseMeta;
@@ -17487,6 +17491,61 @@ function yieldPsnCatalogTask(){
  if(typeof window.scheduler?.yield==='function')return window.scheduler.yield();
  return new Promise(resolve=>setTimeout(resolve,0));
 }
+function normalizeVimmStoreMatchTitle(value){
+return String(value || '').toLowerCase()
+.replace(/&amp;/g,'and')
+.replace(/&/g,'and')
+.replace(/[^a-z0-9]+/g,'');
+}
+function attachVimmStoreDownloadsToOfficialGames(data,category){
+if(category!=='games'||!Array.isArray(data)||!data.length)return;
+const byTitleRegion=new Map();
+for(const entry of data){
+if(!entry?.isVimmSource)continue;
+const vimmId=String(entry.vimmId||'').trim();
+const region=String(entry.region||'').trim().toUpperCase();
+if(!/^\\d{1,8}$/.test(vimmId)||!region)continue;
+const names=new Set([entry.rawName,entry.cleanName,entry.name,entry.title]
+.map(normalizeVimmStoreMatchTitle).filter(Boolean));
+for(const name of names){
+const key=region+'|'+name;
+let record=byTitleRegion.get(key);
+if(!record){record={ids:new Set(),entries:[]};byTitleRegion.set(key,record);}
+record.ids.add(vimmId);
+record.entries.push(entry);
+}
+}
+if(!byTitleRegion.size)return;
+const matchedVimmIds=new Set();
+for(const game of data){
+if(game?.isVimmSource||! /^[A-Z]{4}\\d{5}$/i.test(String(game?.id||'')))continue;
+const region=String(game.region||'').trim().toUpperCase();
+if(!region)continue;
+const names=new Set([game.rawName,game.cleanName,game.name,game.title]
+.map(normalizeVimmStoreMatchTitle).filter(Boolean));
+const matches=new Set();
+for(const name of names){
+const record=byTitleRegion.get(region+'|'+name);
+if(record && record.ids.size===1){
+for(const id of record.ids)matches.add(id);
+}
+}
+if(matches.size===1){
+const vimmId=matches.values().next().value;
+game.vimmId=vimmId;
+matchedVimmIds.add(vimmId);
+}
+}
+// Mirror Classic: matched Vimm-only rows become actions on the official
+// PSN record instead of duplicate standalone cards.
+if(matchedVimmIds.size){
+for(let i=data.length-1;i>=0;i--){
+const game=data[i];
+if(game?.isVimmSource&&matchedVimmIds.has(String(game.vimmId||'')))data.splice(i,1);
+}
+}
+}
+
 async function buildStoreCategoryData(cat,texts,priority = 'high',sourcePaths =[],isCurrent =()=> true,background = false){
 const deferCleaning=background&&psnStoreWorker.canClean(cat,texts);
 let tempGroupMap=Object.create(null);
@@ -17630,6 +17689,7 @@ await bootLowPriorityPause(30,'low');
 bootSliceStarted = performance.now();
 }
 }
+attachVimmStoreDownloadsToOfficialGames(data,cat);
 cleanNameCache.clear();
 tempGroupMap=null;
 if(deferCleaning&&!await psnStoreWorker.clean(data,cat,sliceDue,pauseSlice,isCurrent))return[];
