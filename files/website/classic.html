@@ -1369,45 +1369,33 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
         return match ? match[1] : '';
     }
 
-    function classicAddVimmActionButtons(buttons, vimmId) {
+    function classicBuildVimmProxyUrl(vimmId, format, gameName) {
+        var id = String(vimmId || '').replace(/^\s+|\s+$/g, '');
+        if (!/^\d{1,8}$/.test(id)) return '#';
+        var proxyBase = isPS3 ? PROXY_URL.replace(/^https:/i, 'http:') : PROXY_URL;
+        var name = String(gameName || ('Vimm-' + id))
+            .replace(/[\\/:*?"<>|]/g, '_')
+            .replace(/\s+/g, '_')
+            .replace(/[^A-Za-z0-9._-]/g, '_')
+            .replace(/^\.+|[. ]+$/g, '')
+            .slice(0, 100) || ('Vimm-' + id);
+        var selectedFormat = String(format) === '1' || String(format).toLowerCase() === 'iso' ? 'iso' : 'folder';
+        return proxyBase + '?vimm=' + encodeURIComponent(id) +
+            '&format=' + selectedFormat +
+            '&name=' + encodeURIComponent(name);
+    }
+
+    function classicEscapeVimmAttr(value) {
+        return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    function classicAddVimmActionButtons(buttons, vimmId, gameName) {
         var id = String(vimmId || '').replace(/^\s+|\s+$/g, '');
         if (!buttons || !/^\d{1,8}$/.test(id)) return;
-        buttons.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\'' + id + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
-        buttons.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\'' + id + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
-    }
-
-    function classicEnsureVimmDownloadFrame() {
-        var frameId = 'classic-vimm-download-frame';
-        var frame = document.getElementById(frameId);
-        if (frame) return frame;
-
-        frame = document.createElement('iframe');
-        frame.id = frameId;
-        frame.name = frameId;
-        frame.title = 'Vimm download response';
-        frame.tabIndex = -1;
-        frame.setAttribute('aria-hidden', 'true');
-        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
-        document.body.appendChild(frame);
-        return frame;
-    }
-
-    function classicAddVimmFallbackLink(button, vimmId) {
-        if (!button || !button.parentNode) return;
-        var id = String(vimmId || '');
-        var links = button.parentNode.getElementsByTagName('a');
-        for (var i = 0; i < links.length; i++) {
-            if (links[i].getAttribute('data-vimm-fallback-id') === id) return;
-        }
-        var link = document.createElement('a');
-        link.className = 'vimm-native-fallback';
-        link.setAttribute('data-vimm-fallback-id', id);
-        link.href = 'https://vimm.net/vault/' + id;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = 'Open Vimm page if the download does not start';
-        link.style.cssText = 'display:inline-block;margin:4px 5px 0;font-size:11px;color:#b8d9ff;text-decoration:underline;';
-        button.insertAdjacentElement('afterend', link);
+        var folderUrl = classicEscapeVimmAttr(classicBuildVimmProxyUrl(id, 'folder', gameName));
+        var isoUrl = classicEscapeVimmAttr(classicBuildVimmProxyUrl(id, 'iso', gameName));
+        buttons.folder = '<a href="' + folderUrl + '" title="Download Vimm JB Folder archive" class="vimm-folder-btn">FOLDER</a>';
+        buttons.iso = '<a href="' + isoUrl + '" title="Download Vimm decrypted ISO archive" class="vimm-iso-btn">ISO</a>';
     }
 	var URL_DB_DLC = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/main/resources/database/content/official/dlcs.tsv";
 	var URL_DB_AVATAR = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/main/resources/database/content/official/avatars.tsv";
@@ -3865,132 +3853,6 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 	}
 
 
-	function classicStartVimmDownload(vimmId, formatValue, button) {
-		var id = String(vimmId || '').replace(/^\s+|\s+$/g, '');
-		var format = String(formatValue) === '1' ? '1' : '0';
-		if (!/^\d{1,8}$/.test(id)) {
-			alert('Vimm returned an invalid item ID.');
-			return false;
-		}
-		if (button && button.getAttribute('aria-busy') === 'true') return false;
-		if (button) {
-			button.setAttribute('aria-busy', 'true');
-			button.setAttribute('aria-disabled', 'true');
-		}
-		function clearBusy() {
-			if (!button) return;
-			button.removeAttribute('aria-busy');
-			button.removeAttribute('aria-disabled');
-		}
-		function fail(message) {
-			clearBusy();
-			alert('Vimm Download: ' + message);
-		}
-		try {
-			var sourceUrl = 'https://vimm.net/vault/' + id;
-			var proxyBase = isPS3 ? PROXY_URL.replace(/^https:/i, 'http:') : PROXY_URL;
-			var proxyUrl = proxyBase + '?url=' + encodeURIComponent(sourceUrl) +
-				'&name=' + encodeURIComponent('vimm-' + id + '.html');
-			var xhr = new XMLHttpRequest();
-			xhr.onreadystatechange = function() {
-				if (xhr.readyState !== 4) return;
-				xhr.onreadystatechange = null;
-				if (xhr.status !== 200 && xhr.status !== 0) {
-					fail('Could not retrieve the current official download form (HTTP ' + xhr.status + ').');
-					return;
-				}
-				var sourceHtml = xhr.responseText || '';
-				if (!sourceHtml || sourceHtml.length > 2097152) {
-					fail('Vimm returned an invalid item page.');
-					return;
-				}
-				if (/cf-chl-|challenge-platform|Just a moment\.\.\./i.test(sourceHtml)) {
-					fail('Vimm requires browser verification; this direct flow cannot complete it.');
-					return;
-				}
-				var sourceDoc;
-				try {
-					sourceDoc = (new DOMParser()).parseFromString(sourceHtml, 'text/html');
-				} catch (parseError) {
-					fail('Could not parse the official Vimm download form.');
-					return;
-				}
-				var sourceForm = sourceDoc.getElementById('dl-form');
-				if (!sourceForm) {
-					fail(/Download unavailable/i.test(sourceHtml) ? 'This title is currently unavailable.' : 'Vimm did not return its official download form.');
-					return;
-				}
-				var method = String(sourceForm.getAttribute('method') || 'GET').toUpperCase();
-				var action = String(sourceForm.getAttribute('action') || '').replace(/^\s+|\s+$/g, '');
-				if (action.indexOf('//') === 0) action = 'https:' + action;
-				else if (action.charAt(0) === '/') action = 'https://vimm.net' + action;
-				var trustedVimmAction = /^https:\/\/(?:[a-z0-9-]+\.)*vimm\.net(?::443)?(?:\/[^#]*)?(?:#.*)?$/i.test(action);
-				if (method !== 'POST' || !trustedVimmAction) {
-					fail('Vimm returned an unsupported or non-secure download endpoint; the request was stopped.');
-					return;
-				}
-				var mediaInput = sourceForm.querySelector('input[name="mediaId"]');
-				var tokenInput = sourceForm.querySelector('input[name="token"]');
-				var mediaId = mediaInput ? String(mediaInput.value || '') : '';
-				var versionSelect = sourceDoc.querySelector('#dl-version');
-				var selectedVersion = versionSelect ? versionSelect.querySelector('option[selected]') : null;
-				if (!selectedVersion && versionSelect && versionSelect.selectedIndex >= 0) {
-					selectedVersion = versionSelect.options[versionSelect.selectedIndex];
-				}
-				if (selectedVersion && /^\d{1,8}$/.test(String(selectedVersion.value || ''))) {
-					mediaId = String(selectedVersion.value);
-				}
-				var token = tokenInput ? String(tokenInput.value || '') : '';
-				if (!/^\d{1,8}$/.test(mediaId) || !/^[A-Za-z0-9+/=_-]{20,512}$/.test(token)) {
-					fail('Vimm returned incomplete or invalid download credentials.');
-					return;
-				}
-				var downloadFrame = classicEnsureVimmDownloadFrame();
-				var postForm = document.createElement('form');
-				postForm.method = 'POST';
-				postForm.action = action;
-				postForm.target = downloadFrame.name;
-				postForm.acceptCharset = 'UTF-8';
-				postForm.style.display = 'none';
-				postForm.appendChild(classicCreateVimmPostInput('mediaId', mediaId));
-				if (format === '1') postForm.appendChild(classicCreateVimmPostInput('alt', '1'));
-				postForm.appendChild(classicCreateVimmPostInput('token', token));
-				document.body.appendChild(postForm);
-				classicAddVimmFallbackLink(button, id);
-				try {
-					if (window.HTMLFormElement && HTMLFormElement.prototype.submit) {
-						HTMLFormElement.prototype.submit.call(postForm);
-					} else {
-						postForm.submit();
-					}
-				} catch (submitError) {
-					if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
-					fail('The browser could not submit the official Vimm download request.');
-					return;
-				}
-				setTimeout(function() {
-					if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
-					clearBusy();
-				}, 10000);
-			};
-			xhr.onerror = function() {
-				xhr.onreadystatechange = null;
-				fail('Could not reach the Vimm form proxy.');
-			};
-			xhr.open('GET', proxyUrl, true);
-			xhr.send(null);
-		} catch (error) {
-			fail(error && error.message ? error.message : 'The download could not be prepared.');
-		}
-		return false;
-	}
-	function classicCreateVimmPostInput(name, value) {
-		var input = document.createElement('input');
-		input.type = 'hidden';
-		input.name = name;
-		input.value = value;
-		return input;
-	}
 
 	var g_classicShowMissingLicenses = false;
 	var g_classicHiddenMissingLicenseCount = 0;
@@ -5234,7 +5096,7 @@ function restorePreviousState() {
 			
 			var vimm_match_h = /^vimm:\/\/(\d{1,8})$/i.exec(String(url_h || ""));
             if (vimm_match_h) {
-                classicAddVimmActionButtons(btnsObj, vimm_match_h[1]);
+                classicAddVimmActionButtons(btnsObj, vimm_match_h[1], name_h);
             } else if (url_h.indexOf("|") !== -1) {
 				if (!is_ps3_h) {
 					var partCount_h = url_h.split("|").length;
@@ -5257,7 +5119,7 @@ function restorePreviousState() {
 				btnsObj.pkg = '<a href="' + finalLink_h + '" class="pkg-btn">PKG</a>';
 			}
 
-			if (row_h.classicVimmId) classicAddVimmActionButtons(btnsObj, row_h.classicVimmId);
+			if (row_h.classicVimmId) classicAddVimmActionButtons(btnsObj, row_h.classicVimmId, name_h);
 
             if (!classicShouldHideChildShortcut(tid_h, 'updates') && !is_ps3_h && (cat_h === 'games' || cat_h === 'apps') && upd_map_h && upd_map_h[tid_h]) {
 				btnsObj.upd = '<a href="#" class="upd-btn" onclick="openGameUpdates(\''+tid_h+'\');return false;">UPD</a>';
@@ -9720,7 +9582,7 @@ function restorePreviousState() {
 
 		var vimm_match_h = url_h ? /^vimm:\/\/(\d{1,8})$/i.exec(String(url_h)) : null;
         if (vimm_match_h) {
-            classicAddVimmActionButtons(btnsObj, vimm_match_h[1]);
+            classicAddVimmActionButtons(btnsObj, vimm_match_h[1], displayName_h);
         } else if (url_h && url_h.indexOf("|") !== -1) {
 			if (!is_ps3_h) {
 				var urlArray_h = url_h.split("|");
@@ -9744,7 +9606,7 @@ function restorePreviousState() {
 			btnsObj.pkg = '<a href="' + finalLink_h + '" class="pkg-btn">PKG</a>';
 		}
 		
-		if (row_h.classicVimmId) classicAddVimmActionButtons(btnsObj, row_h.classicVimmId);
+		if (row_h.classicVimmId) classicAddVimmActionButtons(btnsObj, row_h.classicVimmId, displayName_h);
 
         if (!classicShouldHideChildShortcut(id_h, 'updates') && (cat_h === 'games' || cat_h === 'apps') && !is_ps3_h) {
 			if (typeof g_updateExists !== 'undefined' && g_updateExists[id_h]) {

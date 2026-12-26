@@ -11275,89 +11275,40 @@ jobs = parts.map((url,i)=>({...common,kind:'pkg',url,part:i+1,partCount:parts.le
 if(withRap && hasValidRapDownload(game))jobs.push({...common,kind:'rap',url:LICENSE_REPO_RAP_BASE_URL + game.contentId + '.rap',history:false});
 return jobs;
 }
-function ensureVimmDownloadFrame(){
-const frameId='psn-vimm-download-frame';
-let frame=document.getElementById(frameId);
-if(frame)return frame;
-frame=document.createElement('iframe');
-frame.id=frameId;
-frame.name=frameId;
-frame.title='Vimm download response';
-frame.tabIndex=-1;
-frame.setAttribute('aria-hidden','true');
-frame.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
-document.body.appendChild(frame);
-return frame;
-}
-function addVimmNativeFallbackLink(button,id){
-if(!button?.parentNode)return;
-const parent=button.parentNode;
-if(parent.querySelector('a[data-vimm-fallback-id="'+id+'"]'))return;
-const link=document.createElement('a');
-link.className='vimm-native-fallback';
-link.dataset.vimmFallbackId=id;
-link.href='https://vimm.net/vault/'+id;
-link.target='_blank';
-link.rel='noopener noreferrer';
-link.textContent='Open Vimm page if the download does not start';
-link.style.cssText='display:inline-block;margin:4px 5px 0;font-size:11px;color:#b8d9ff;text-decoration:underline;';
-button.insertAdjacentElement('afterend',link);
-}
-async function startVimmOfficialDownload(vimmId,safeName,formatValue,btnElement){
+function startVimmCompatibilityDownload(vimmId,safeName,formatValue,btnElement){
 const id=String(vimmId||'').trim();
-if(!/^\d{1,8}$/.test(id))throw new Error('Invalid Vimm item ID.');
-if(btnElement?.getAttribute('aria-busy')==='true')return;
-btnElement?.setAttribute('aria-busy','true');
-try{
-const sourceUrl='https://vimm.net/vault/'+id;
-const proxyUrl=PROXY_URL+'?url='+encodeURIComponent(sourceUrl)+'&name='+encodeURIComponent('vimm-'+id+'.html');
-const response=await fetch(proxyUrl,{method:'GET',credentials:'omit',cache:'no-store'});
-if(!response.ok)throw new Error('Could not retrieve the current Vimm download form (HTTP '+response.status+').');
-const sourceHtml=await response.text();
-if(!sourceHtml||sourceHtml.length>2*1024*1024)throw new Error('Vimm returned an invalid item page.');
-if(/cf-chl-|challenge-platform|Just a moment\.\.\./i.test(sourceHtml))throw new Error('Vimm requires a browser verification that this direct flow cannot complete.');
-const sourceDoc=new DOMParser().parseFromString(sourceHtml,'text/html');
-const sourceForm=sourceDoc.querySelector('form#dl-form');
-if(!sourceForm)throw new Error(/Download unavailable/i.test(sourceHtml)?'Vimm currently marks this title as unavailable.':'Vimm did not return its official download form.');
-const method=String(sourceForm.getAttribute('method')||'GET').toUpperCase();
-const action=new URL(sourceForm.getAttribute('action')||'',sourceUrl);
-const actionHost=action.hostname.toLowerCase();
-const trustedVimmAction=(actionHost==='vimm.net'||actionHost.endsWith('.vimm.net'))&&!action.username&&!action.password&&(!action.port||action.port==='443');
-if(method!=='POST'||action.protocol!=='https:'||!trustedVimmAction)throw new Error('Vimm returned an unsupported or non-secure download endpoint; refusing to send the request.');
-let mediaId=String(sourceForm.querySelector('input[name="mediaId"]')?.value||'').trim();
-const versionSelect=sourceDoc.querySelector('#dl-version');
-const selectedVersion=versionSelect?.querySelector('option[selected]')||(versionSelect&&versionSelect.selectedIndex>=0?versionSelect.options[versionSelect.selectedIndex]:null);
-if(selectedVersion&&/^\d{1,8}$/.test(String(selectedVersion.value||'')))mediaId=String(selectedVersion.value);
-const token=String(sourceForm.querySelector('input[name="token"]')?.value||'').trim();
-if(!/^\d{1,8}$/.test(mediaId)||!/^[A-Za-z0-9+/=_-]{20,512}$/.test(token))throw new Error('Vimm returned incomplete or invalid download credentials.');
-const fields=[['mediaId',mediaId]];
-if(String(formatValue)==='1')fields.push(['alt','1']);
-fields.push(['token',token]);
-const downloadFrame=ensureVimmDownloadFrame();
-const postForm=document.createElement('form');
-postForm.method='POST';postForm.action=action.href;postForm.target=downloadFrame.name;postForm.acceptCharset='UTF-8';postForm.style.display='none';
-for(const [name,value] of fields){
-const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;postForm.appendChild(input);
+if(!/^\d{1,8}$/.test(id)){
+if(typeof window.showToastNotification==='function')window.showToastNotification('Vimm Download','Invalid Vimm item ID.');
+return;
 }
-document.body.appendChild(postForm);
-addVimmNativeFallbackLink(btnElement,id);
-if(typeof window.showToastNotification==='function')window.showToastNotification('Vimm Download','Request sent in the background. Use the Vimm page link beside the button if no file starts.');
-HTMLFormElement.prototype.submit.call(postForm);
-setTimeout(()=>{if(postForm.isConnected)postForm.remove();btnElement?.removeAttribute("aria-busy");},10000);
+const format=String(formatValue)==='1'?'iso':'folder';
+const ps3Browser=/PS3|PlayStation 3|NetFront/i.test(navigator.userAgent||'');
+const proxyBase=ps3Browser?PROXY_URL.replace(/^https:/i,'http:'):PROXY_URL;
+const cleanName=String(safeName||('Vimm-'+id))
+.replace(/[\\/:*?"<>|]/g,'_').replace(/\s+/g,'_')
+.replace(/[^A-Za-z0-9._-]/g,'_').replace(/^\.+|[. ]+$/g,'').slice(0,100)||('Vimm-'+id);
+const url=proxyBase+'?vimm='+encodeURIComponent(id)+'&format='+format+'&name='+encodeURIComponent(cleanName);
+if(btnElement)btnElement.setAttribute('aria-busy','true');
+const link=document.createElement('a');
+link.href=url;
+link.style.display='none';
+link.target=ps3Browser?'_self':'_blank';
+if(!ps3Browser)link.rel='noopener noreferrer';
+document.body.appendChild(link);
+link.click();
+link.remove();
+if(typeof window.showToastNotification==='function'){
+window.showToastNotification('Vimm Download','Request sent through the PS3 compatibility proxy. Vimm is contacted server-side; the console never opens Vimm.');
+}
 if(typeof playUiSuccess==='function')playUiSuccess();
-}catch(error){
-btnElement?.removeAttribute('aria-busy');
-if(typeof window.showToastNotification==='function')window.showToastNotification('Vimm Download',error?.message||'The official download could not be started.');
-if(typeof playUiError==='function')playUiError();
-console.warn('[Vimm] Direct download failed:',error);
-}
+setTimeout(()=>btnElement?.removeAttribute('aria-busy'),2500);
 }
 window.smartDownload = async function(event,type,url,safeName,version,btnElement,sizeBytes,id,category,contentId){
 if(event){
 event.preventDefault();
 event.stopPropagation();
 }
-if(type === "vimm" || type === "vimm-folder" || type === "vimm-iso"){startVimmOfficialDownload(url,safeName,type === "vimm-iso" ? "1" : "0",btnElement);return;}
+if(type === "vimm" || type === "vimm-folder" || type === "vimm-iso"){startVimmCompatibilityDownload(url,safeName,type === "vimm-iso" ? "1" : "0",btnElement);return;}
 const isConnected = isPs3QueueTargetConnected();
 const isDropboxRemoteBlocked = isPsnDropboxLink(url);
 let target = 'pc';
