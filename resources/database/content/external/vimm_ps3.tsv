@@ -1,4 +1,4 @@
-# PSN-Content Vimm PS3 metadata index; captured 2026-12-25
+# Vimm PS3 title index; all 27 official sections (# and A-Z); 1,178 unique title pages; 1,184 raw rows; six duplicate rows removed; Vimm reported 4,520/4,524 known media on 2026-12-25.
 Title ID	Region	Name	Package URL	RAP	Content ID	Last Modification Date	Download RAP File	File Size	SHA256	Version	Languages	Vimm Rating	Vimm ID
 V00024605	US	007 Legends	vimm://24605	MISSING	VIMM-24605		MISSING			1.01	en fr	7.6	VIMM-24605
 V00024606	US	007: Blood Stone	vimm://24606	MISSING	VIMM-24606		MISSING			1.01	en fr	8.1	VIMM-24606
