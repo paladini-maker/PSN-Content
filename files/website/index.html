@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache">
+    <title>PlayStation™ Network Database</title>
+</head>
+<body>
+    <script>
+        const isPS3 =
+            /PS3|PlayStation 3|NetFront/i.test(navigator.userAgent) ||
+            navigator.platform === "PlayStation 3";
+
+        // This file lives beside modern.html and classic.html.
+        window.location.replace(isPS3 ? "./classic.html" : "./modern.html");
+    </script>
+</body>
+</html>
