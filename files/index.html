@@ -1,21 +1,21 @@
-<!-- Coded for PS3™ Pro by Luan Teles -->
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>PlayStation™ Network Database</title>
-    </head>
+<!-- Coded for PS3™ Pro by Luan Teles; fork-safe entry point -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayStation™ Network Database</title>
+</head>
+<body>
+    <script>
+        const isPS3 =
+            /PS3|PlayStation 3|NetFront/i.test(navigator.userAgent) ||
+            navigator.platform === "PlayStation 3";
 
-    <body>
-        <script>
-            const isPS3 =
-                /PS3|PlayStation 3|NetFront/i.test(navigator.userAgent) ||
-                navigator.platform === "PlayStation 3";
-
-            if (isPS3) {
-                window.location.href = "https://ps3-pro.github.io/PSN-Content/files/website/classic.html";
-            } else {
-                window.location.href = "https://ps3-pro.github.io/PSN-Content/files/website/modern.html";
-            }
-        </script>
-    </body>
+        // Keep the redirect on the current fork's Pages origin.
+        window.location.replace(
+            isPS3 ? "./website/classic.html" : "./website/modern.html"
+        );
+    </script>
+</body>
 </html>
