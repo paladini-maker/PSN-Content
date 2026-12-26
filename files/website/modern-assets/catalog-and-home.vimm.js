@@ -1888,7 +1888,7 @@ const modalGameUrl = String(game.url || '');
 let pkgButtonHtml = '';
 if(game.isVimmSource){
 const vimmId = String(game.vimmId || '');
-pkgButtonHtml = `<a style="cursor:pointer" title="Download from Vimm as a 7Z archive" class="btn-mini btn-pkg" onclick="smartDownload(event, 'vimm', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-download"></i> 7Z</a>`;
+pkgButtonHtml = `<a style="cursor:pointer" title="Download Vimm JailBreak folder" class="btn-mini btn-pkg" onclick="smartDownload(event, 'vimm-folder', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-folder"></i> FOLDER</a> <a style="cursor:pointer" title="Download Vimm decrypted ISO" class="btn-mini btn-pkg btn-multi" onclick="smartDownload(event, 'vimm-iso', '${vimmId}', '${escapedName}', '', this, 0, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-compact-disc"></i> ISO</a>`;
 }else if(/\.xml(?:[?#]|$)/i.test(modalGameUrl)){
 pkgButtonHtml = `<a style="cursor: pointer;" title="Download PKG (XML)" class="btn-mini btn-pkg btn-multi" onclick="smartDownload(event, 'xml', '${game.url}', '${escapedName}', '${game.version}', this, ${game.sizeBytes || 0}, '${game.id}', '${cat}', '${game.contentId || ''}')"><i class="fas fa-layer-group"></i> PKG</a>`;
 }else if(modalGameUrl.includes('|')){
@@ -11275,7 +11275,7 @@ jobs = parts.map((url,i)=>({...common,kind:'pkg',url,part:i+1,partCount:parts.le
 if(withRap && hasValidRapDownload(game))jobs.push({...common,kind:'rap',url:LICENSE_REPO_RAP_BASE_URL + game.contentId + '.rap',history:false});
 return jobs;
 }
-async function startVimmOfficialDownload(vimmId,safeName,btnElement){
+async function startVimmOfficialDownload(vimmId,safeName,formatValue,btnElement){
 const id=String(vimmId||'').trim();
 if(!/^\d{1,8}$/.test(id))throw new Error('Invalid Vimm item ID.');
 if(btnElement?.getAttribute('aria-busy')==='true')return;
@@ -11300,11 +11300,9 @@ const selectedVersion=versionSelect?.querySelector('option[selected]')||(version
 if(selectedVersion&&/^\d{1,8}$/.test(String(selectedVersion.value||'')))mediaId=String(selectedVersion.value);
 const token=String(sourceForm.querySelector('input[name="token"]')?.value||'').trim();
 if(!/^\d{1,8}$/.test(mediaId)||!/^[A-Za-z0-9+/=_-]{20,512}$/.test(token))throw new Error('Vimm returned incomplete or invalid download credentials.');
-const fields=[['mediaId',mediaId],['token',token]];
-const alt=sourceForm.querySelector('input[name="alt"]');
-const format=sourceDoc.querySelector('#dl_format');
-if(alt&&!alt.disabled)fields.push(['alt',String(alt.value||'0')]);
-else if(format&&/^\d{1,2}$/.test(String(format.value||''))&&format.value!=='0')fields.push(['alt',String(format.value)]);
+const fields=[['mediaId',mediaId]];
+if(String(formatValue)==='1')fields.push(['alt','1']);
+fields.push(['token',token]);
 const postForm=document.createElement('form');
 postForm.method='POST';postForm.action=action.href;postForm.acceptCharset='UTF-8';postForm.style.display='none';
 for(const [name,value] of fields){
@@ -11327,7 +11325,7 @@ if(event){
 event.preventDefault();
 event.stopPropagation();
 }
-if(type === "vimm"){startVimmOfficialDownload(url,safeName,btnElement);return;}
+if(type === "vimm" || type === "vimm-folder" || type === "vimm-iso"){startVimmOfficialDownload(url,safeName,type === "vimm-iso" ? "1" : "0",btnElement);return;}
 const isConnected = isPs3QueueTargetConnected();
 const isDropboxRemoteBlocked = isPsnDropboxLink(url);
 let target = 'pc';

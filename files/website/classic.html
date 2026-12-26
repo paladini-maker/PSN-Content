@@ -328,7 +328,7 @@ body.is-pc #overlay-continue-btn { background:#007bff;border-color:#0056b3; }
 body.is-pc #overlay-nps-btn { background:rgba(0,0,0,0.6); }
 body.is-pc #overlay-continue-btn:hover,body.is-pc #overlay-nps-btn:hover { border-color:#66ccff !important;background-color:rgba(255,255,255,0.1); }
 body.is-pc #overlay-continue-btn:hover { background-color:#006fe6; }
-.pkg-btn,.rap-btn,.dlc-btn,.avatar-btn,.theme-btn,.upd-btn,.pkg-multi-btn { padding:2px 6px;border-radius:4px;font-size:1.0em;display:inline-block;white-space:nowrap;text-decoration:none;cursor:pointer; }
+.pkg-btn,.rap-btn,.dlc-btn,.avatar-btn,.theme-btn,.upd-btn,.pkg-multi-btn,.vimm-folder-btn,.vimm-iso-btn { padding:2px 6px;border-radius:4px;font-size:1.0em;display:inline-block;white-space:nowrap;text-decoration:none;cursor:pointer; }
 .pkg-btn { background:#007bff;color:#fff !important;margin-left:5px;border:1px solid #0056b3; }
 .rap-btn { background:#fff;margin-left:5px;border:1px solid #888 !important; }
 .rap-btn.rap-dlc-btn { background:#777 !important;color:#fff !important;border-color:#555 !important; }
@@ -338,8 +338,12 @@ body.is-pc #overlay-continue-btn:hover { background-color:#006fe6; }
 .theme-btn { background:#7f1d3a;color:#fff !important;margin-left:5px !important;border:1px solid #db3f7c; }
 .upd-btn { background:#ff9800;color:#fff !important;margin-left:5px;border:1px solid #d87c00; }
 .pkg-multi-btn { background:#28a745 !important;color:#fff !important;margin-left:5px !important;border:1px solid #00264d !important;padding:2px 6px;border-radius:4px;font-size:1.0em;text-decoration:none;cursor:pointer;display:inline-block; }
-.is-pc .pkg-btn,.is-pc .rap-btn,.is-pc .dlc-btn,.is-pc .avatar-btn,.is-pc .theme-btn,.is-pc .upd-btn,.is-pc .pkg-multi-btn { transition:background-color 0.2s; }
+.vimm-folder-btn { background:#176b3a;color:#fff !important;margin-left:5px;border:1px solid #0d4b28; }
+.vimm-iso-btn { background:#6541a5;color:#fff !important;margin-left:5px;border:1px solid #472c75; }
+.is-pc .pkg-btn,.is-pc .rap-btn,.is-pc .dlc-btn,.is-pc .avatar-btn,.is-pc .theme-btn,.is-pc .upd-btn,.is-pc .pkg-multi-btn,.is-pc .vimm-folder-btn,.is-pc .vimm-iso-btn { transition:background-color 0.2s; }
 .pkg-btn:hover { background-color:#002d5a !important;text-decoration:underline !important; }
+.vimm-folder-btn:hover { background-color:#0e4725 !important;text-decoration:underline !important; }
+.vimm-iso-btn:hover { background-color:#43276e !important;text-decoration:underline !important; }
 .upd-btn:hover { background-color:#8c5300 !important;text-decoration:underline !important; }
 .dlc-btn:hover { background-color:#3d1363 !important;text-decoration:underline !important; }
 .avatar-btn:hover { background-color:#003d3d !important;text-decoration:underline !important; }
@@ -1351,6 +1355,7 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 	
 	var f = document.forms.engine;
 	var PROXY_URL = "https://proxy.ps3-pro.workers.dev/";
+	var CLASSIC_VIMM_PS3_TSV_URL = "https://raw.githubusercontent.com/paladini-maker/PSN-Content/main/resources/database/content/external/vimm_ps3.tsv";
 	var URL_DB_DLC = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/master/resources/database/content/official/dlcs.tsv";
 	var URL_DB_AVATAR = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/master/resources/database/content/official/avatars.tsv";
 	var URL_DB_THEMES = "https://raw.githubusercontent.com/PS3-Pro/PSN-Content/master/resources/database/content/official/themes.tsv";
@@ -3806,6 +3811,128 @@ body.is-ps3 #game-modal.no-gallery-active:not(.compact-no-summary):not(.help-mod
 		return '<a class="rap-btn" download="' + contentID + '.rap" href="' + CLASSIC_LICENSE_FILES_BASE + contentID + '.rap">RAP</a>';
 	}
 
+
+	function classicStartVimmDownload(vimmId, formatValue, button) {
+		var id = String(vimmId || '').replace(/^\s+|\s+$/g, '');
+		var format = String(formatValue) === '1' ? '1' : '0';
+		if (!/^\d{1,8}$/.test(id)) {
+			alert('Vimm returned an invalid item ID.');
+			return false;
+		}
+		if (button && button.getAttribute('aria-busy') === 'true') return false;
+		if (button) {
+			button.setAttribute('aria-busy', 'true');
+			button.setAttribute('aria-disabled', 'true');
+		}
+		function clearBusy() {
+			if (!button) return;
+			button.removeAttribute('aria-busy');
+			button.removeAttribute('aria-disabled');
+		}
+		function fail(message) {
+			clearBusy();
+			alert('Vimm Download: ' + message);
+		}
+		try {
+			var sourceUrl = 'https://vimm.net/vault/' + id;
+			var proxyBase = isPS3 ? PROXY_URL.replace(/^https:/i, 'http:') : PROXY_URL;
+			var proxyUrl = proxyBase + '?url=' + encodeURIComponent(sourceUrl) +
+				'&name=' + encodeURIComponent('vimm-' + id + '.html');
+			var xhr = new XMLHttpRequest();
+			xhr.onreadystatechange = function() {
+				if (xhr.readyState !== 4) return;
+				xhr.onreadystatechange = null;
+				if (xhr.status !== 200 && xhr.status !== 0) {
+					fail('Could not retrieve the current official download form (HTTP ' + xhr.status + ').');
+					return;
+				}
+				var sourceHtml = xhr.responseText || '';
+				if (!sourceHtml || sourceHtml.length > 2097152) {
+					fail('Vimm returned an invalid item page.');
+					return;
+				}
+				if (/cf-chl-|challenge-platform|Just a moment\.\.\./i.test(sourceHtml)) {
+					fail('Vimm requires browser verification; this direct flow cannot complete it.');
+					return;
+				}
+				var sourceDoc;
+				try {
+					sourceDoc = (new DOMParser()).parseFromString(sourceHtml, 'text/html');
+				} catch (parseError) {
+					fail('Could not parse the official Vimm download form.');
+					return;
+				}
+				var sourceForm = sourceDoc.getElementById('dl-form');
+				if (!sourceForm) {
+					fail(/Download unavailable/i.test(sourceHtml) ? 'This title is currently unavailable.' : 'Vimm did not return its official download form.');
+					return;
+				}
+				var method = String(sourceForm.getAttribute('method') || 'GET').toUpperCase();
+				var action = String(sourceForm.getAttribute('action') || '');
+				if (method !== 'POST' || !/^(?:https:)?\/\/dl3\.vimm\.net\/?$/i.test(action)) {
+					fail('Vimm changed its official download endpoint; the request was stopped.');
+					return;
+				}
+				var mediaInput = sourceForm.querySelector('input[name="mediaId"]');
+				var tokenInput = sourceForm.querySelector('input[name="token"]');
+				var mediaId = mediaInput ? String(mediaInput.value || '') : '';
+				var versionSelect = sourceDoc.querySelector('#dl-version');
+				var selectedVersion = versionSelect ? versionSelect.querySelector('option[selected]') : null;
+				if (!selectedVersion && versionSelect && versionSelect.selectedIndex >= 0) {
+					selectedVersion = versionSelect.options[versionSelect.selectedIndex];
+				}
+				if (selectedVersion && /^\d{1,8}$/.test(String(selectedVersion.value || ''))) {
+					mediaId = String(selectedVersion.value);
+				}
+				var token = tokenInput ? String(tokenInput.value || '') : '';
+				if (!/^\d{1,8}$/.test(mediaId) || !/^[A-Za-z0-9+/=_-]{20,512}$/.test(token)) {
+					fail('Vimm returned incomplete or invalid download credentials.');
+					return;
+				}
+				var postForm = document.createElement('form');
+				postForm.method = 'POST';
+				postForm.action = 'https://dl3.vimm.net/';
+				postForm.acceptCharset = 'UTF-8';
+				postForm.style.display = 'none';
+				postForm.appendChild(classicCreateVimmPostInput('mediaId', mediaId));
+				if (format === '1') postForm.appendChild(classicCreateVimmPostInput('alt', '1'));
+				postForm.appendChild(classicCreateVimmPostInput('token', token));
+				document.body.appendChild(postForm);
+				try {
+					if (window.HTMLFormElement && HTMLFormElement.prototype.submit) {
+						HTMLFormElement.prototype.submit.call(postForm);
+					} else {
+						postForm.submit();
+					}
+				} catch (submitError) {
+					if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
+					fail('The browser could not submit the official Vimm download request.');
+					return;
+				}
+				setTimeout(function() {
+					if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
+					clearBusy();
+				}, 10000);
+			};
+			xhr.onerror = function() {
+				xhr.onreadystatechange = null;
+				fail('Could not reach the Vimm form proxy.');
+			};
+			xhr.open('GET', proxyUrl, true);
+			xhr.send(null);
+		} catch (error) {
+			fail(error && error.message ? error.message : 'The download could not be prepared.');
+		}
+		return false;
+	}
+	function classicCreateVimmPostInput(name, value) {
+		var input = document.createElement('input');
+		input.type = 'hidden';
+		input.name = name;
+		input.value = value;
+		return input;
+	}
+
 	var g_classicShowMissingLicenses = false;
 	var g_classicHiddenMissingLicenseCount = 0;
 	var g_classicMissingLicenseSearchKey = "";
@@ -4479,7 +4606,7 @@ function classicIsGameToRelatedLoop(titleId, category) {
 			case "avatars":        paths = [off_url + "/avatars.tsv", off_url + "/pending/avatars.tsv"]; break;
 			case "demos":          paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv", off_url + "/demos.tsv", off_url + "/pending/demos.tsv"]; break;
 			case "dlcs":           paths = [off_url + "/dlcs.tsv", off_url + "/pending/dlcs.tsv"]; break;
-			case "games":          paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; paths.push(base_url + "/external/nostalgia_vault.tsv"); break;
+			case "games":          paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; paths.push(base_url + "/external/nostalgia_vault.tsv"); paths.push(CLASSIC_VIMM_PS3_TSV_URL); break;
 			case "guides":         paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; break;
 			case "soundtracks":    paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; break;
 			case "videos":          paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; break;
@@ -4812,6 +4939,8 @@ function restorePreviousState() {
 
 				var btnsObj_h = {};
 				var pkg_btn_h = links_div.getElementsByClassName('pkg-btn')[0] || links_div.getElementsByClassName('pkg-multi-btn')[0];
+				var vimm_folder_btn_h = links_div.getElementsByClassName('vimm-folder-btn')[0];
+				var vimm_iso_btn_h = links_div.getElementsByClassName('vimm-iso-btn')[0];
 				var upd_btn_h = links_div.getElementsByClassName('upd-btn')[0];
 				var avt_btn_h = links_div.getElementsByClassName('avatar-btn')[0];
 				var dlc_btn_h = links_div.getElementsByClassName('dlc-btn')[0];
@@ -4819,6 +4948,8 @@ function restorePreviousState() {
 				var rap_btn_h = links_div.getElementsByClassName('rap-btn')[0];
 
 				if (pkg_btn_h) btnsObj_h.pkg = pkg_btn_h.outerHTML;
+				if (vimm_folder_btn_h) btnsObj_h.folder = vimm_folder_btn_h.outerHTML;
+				if (vimm_iso_btn_h) btnsObj_h.iso = vimm_iso_btn_h.outerHTML;
 				if (upd_btn_h) btnsObj_h.upd = upd_btn_h.outerHTML;
 				if (avt_btn_h) btnsObj_h.avt = avt_btn_h.outerHTML;
 				if (dlc_btn_h) btnsObj_h.dlc = dlc_btn_h.outerHTML;
@@ -4851,7 +4982,10 @@ function restorePreviousState() {
 				if (!tid_l) continue;
 
 				var pkg_l = li.getElementsByClassName('pkg-btn')[0] || li.getElementsByClassName('pkg-multi-btn')[0];
-				if (!pkg_l) continue;
+				var vimm_folder_l = li.getElementsByClassName('vimm-folder-btn')[0];
+				var vimm_iso_l = li.getElementsByClassName('vimm-iso-btn')[0];
+				var action_anchor_l = pkg_l || vimm_iso_l || vimm_folder_l;
+				if (!action_anchor_l) continue;
 
 				var html_l = "";
 				var alreadyInjected_l = li.getAttribute('data-injected') === '1';
@@ -4866,7 +5000,7 @@ function restorePreviousState() {
 					}
 				}
 
-				if (html_l !== "") pkg_l.insertAdjacentHTML('afterend', html_l);
+				if (html_l !== "") action_anchor_l.insertAdjacentHTML('afterend', html_l);
 
 				if (!li.getElementsByClassName('rap-btn').length) {
 					var contentId_l = li.getAttribute('data-content_id') || '';
@@ -5039,7 +5173,13 @@ function restorePreviousState() {
 			
 			var btnsObj = {};
 			
-			if (url_h.indexOf("|") !== -1) {
+			var vimm_match_h = /^vimm:\/\/(\d{1,8})$/i.exec(String(url_h || ""));
+			if (vimm_match_h) {
+				btnsObj.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\''
+					+ vimm_match_h[1] + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
+				btnsObj.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\''
+					+ vimm_match_h[1] + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
+			} else if (url_h.indexOf("|") !== -1) {
 				if (!is_ps3_h) {
 					var partCount_h = url_h.split("|").length;
 					btnsObj.pkg = '<a href="#" onclick="downloadAllParts(\'' + url_h + '\', \'' + safeFileName_h + '\', \'' + versionNum_h + '\'); return false;" class="pkg-multi-btn">PKG (' + partCount_h + ')</a>';
@@ -5076,7 +5216,7 @@ function restorePreviousState() {
 
 			
 			var finalButtonGrid = buildModernButtonGroup(btnsObj);
-			var listButtonsHTML = btnsObj.pkg + (btnsObj.upd ? ' ' + btnsObj.upd : '') + (btnsObj.avt ? ' ' + btnsObj.avt : '') + (btnsObj.dlc ? ' ' + btnsObj.dlc : '') + (btnsObj.thm ? ' ' + btnsObj.thm : '') + (btnsObj.rap ? ' ' + btnsObj.rap : '');
+			var listButtonsHTML = (btnsObj.pkg ? btnsObj.pkg : '') + (btnsObj.folder ? ' ' + btnsObj.folder : '') + (btnsObj.iso ? ' ' + btnsObj.iso : '') + (btnsObj.upd ? ' ' + btnsObj.upd : '') + (btnsObj.avt ? ' ' + btnsObj.avt : '') + (btnsObj.dlc ? ' ' + btnsObj.dlc : '') + (btnsObj.thm ? ' ' + btnsObj.thm : '') + (btnsObj.rap ? ' ' + btnsObj.rap : '');
 
 			if (is_grid_h) {
 				var tileIdx_h = i % chunk_size_h;
@@ -5985,6 +6125,10 @@ function restorePreviousState() {
 			if (storage_h && f_obj_h) f_obj_h.fetch.disabled = true;
 
 			var cachedData = (!is_ps3_h && storage_h) ? loadFromCache(cat_h) : null;
+			if (cat_h === "games" && cachedData && cachedData.indexOf("\tvimm://") === -1) {
+				try { storage_h.removeItem("psn_db_games"); storage_h.removeItem("psn_time_games"); } catch (cacheError) {}
+				cachedData = null;
+			}
 			if (cachedData) {
 				if (list_el) list_el.innerHTML = '<li class="no-results-msg">Loading from cache<span class="anim-dots"><span>.</span><span>.</span><span>.</span></span></li>';
 
@@ -6442,7 +6586,7 @@ function restorePreviousState() {
 			case "avatars":        paths = [off_url + "/avatars.tsv", off_url + "/pending/avatars.tsv"]; break;
 			case "demos":          paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv", off_url + "/demos.tsv", off_url + "/pending/demos.tsv"]; break;
 			case "dlcs":           paths = [off_url + "/dlcs.tsv", off_url + "/pending/dlcs.tsv"]; break;
-			case "games":		   paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; paths.push(base_url + "/external/nostalgia_vault.tsv"); break;
+			case "games":		   paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; paths.push(base_url + "/external/nostalgia_vault.tsv"); paths.push(CLASSIC_VIMM_PS3_TSV_URL); break;
 			case "guides":         paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; break;
 			case "soundtracks":    paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; break;
 			case "videos":          paths = [off_url + "/games.tsv", off_url + "/pending/games.tsv"]; break;
@@ -6673,6 +6817,8 @@ function restorePreviousState() {
 	function buildModernButtonGroup(btnsObj) {
 		var list = [];
 		if (btnsObj.pkg) list.push({ type: 'pkg', html: btnsObj.pkg });
+		if (btnsObj.folder) list.push({ type: 'folder', html: btnsObj.folder });
+		if (btnsObj.iso) list.push({ type: 'iso', html: btnsObj.iso });
 		if (btnsObj.upd) list.push({ type: 'upd', html: btnsObj.upd });
 		if (btnsObj.avt) list.push({ type: 'avt', html: btnsObj.avt });
 		if (btnsObj.dlc) list.push({ type: 'dlc', html: btnsObj.dlc });
@@ -6695,6 +6841,8 @@ function restorePreviousState() {
 				else if (type === 'dlc') weight = 15;
 				else if (type === 'thm') weight = 20;
 				else if (type === 'pkg') weight = 30;
+				else if (type === 'folder') weight = 34;
+				else if (type === 'iso') weight = 36;
 				else if (type === 'rap') weight = 40;
 			} else {
 				if (type === 'pkg') weight = 1;
@@ -6702,7 +6850,9 @@ function restorePreviousState() {
 				else if (type === 'avt') weight = 3;
 				else if (type === 'dlc') weight = 4;
 				else if (type === 'thm') weight = 5;
-				else if (type === 'rap') weight = 6;
+				else if (type === 'folder') weight = 6;
+				else if (type === 'iso') weight = 7;
+				else if (type === 'rap') weight = 8;
 			}
 			
 			if (type === 'trl') weight = 100;
@@ -9481,7 +9631,13 @@ function restorePreviousState() {
 
 		var btnsObj = {};
 
-		if (url_h && url_h.indexOf("|") !== -1) {
+		var vimm_match_h = url_h ? /^vimm:\/\/(\d{1,8})$/i.exec(String(url_h)) : null;
+		if (vimm_match_h) {
+			btnsObj.folder = '<a href="#" title="Download Vimm JailBreak folder" onclick="return classicStartVimmDownload(\''
+				+ vimm_match_h[1] + '\', 0, this);" class="vimm-folder-btn">FOLDER</a>';
+			btnsObj.iso = '<a href="#" title="Download Vimm decrypted ISO" onclick="return classicStartVimmDownload(\''
+				+ vimm_match_h[1] + '\', 1, this);" class="vimm-iso-btn">ISO</a>';
+		} else if (url_h && url_h.indexOf("|") !== -1) {
 			if (!is_ps3_h) {
 				var urlArray_h = url_h.split("|");
 				btnsObj.pkg = '<a href="#" data-urls="' + url_h + '" onclick="downloadAllParts(this.getAttribute(\'data-urls\'), \'' + safeFileName_h + '\', \'' + version_h + '\'); return false;" class="pkg-multi-btn">PKG (' + urlArray_h.length + ')</a>';

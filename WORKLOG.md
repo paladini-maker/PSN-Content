@@ -1,3 +1,12 @@
+## Vimm folder + decrypted ISO buttons in Classic and Modern — 2026-12-25
+- Classic now loads the fork-owned Vimm PS3 title index alongside the existing Games sources. Both the normal category path and history-restore path include the TSV.
+- Added FOLDER and ISO buttons to Classic game cards (grid and list) and the details modal. The actions retrieve the current Vimm form in the background, use its live token and selected media/version, then submit directly to the official \`dl3.vimm.net\` POST endpoint without opening the Vimm item page. Folder uses the default form format; ISO sends \`alt=1\`.
+- Classic grid/list rebuilds preserve both Vimm buttons. Existing non-Vimm PKG, RAP, DLC, update, avatar and theme paths are unchanged.
+- Modern replaces the inaccurate single 7Z label with separate FOLDER and ISO buttons and passes the chosen format to the same official POST flow.
+- Existing desktop Games cache is invalidated once when it does not yet contain a Vimm row, ensuring the new source is loaded after this update.
+- Validation: inspected the current official MGS4 form (Vimm item 25243; selected media version 2.00; POST target \`//dl3.vimm.net/\`; \`#dl_format\` offers JB Folder (0) and decrypted ISO (1)); checked the new source paths and button construction/rebuild paths. Syntax checks are run before commit.
+- Limitation: no live download POST was sent, and no physical PS3/NetFront test was available. Vimm challenge handling and current form compatibility remain runtime dependencies. The Vimm source is added to the fork, not to upstream \`ps3-pro.github.io\`.
+
 ## Fork GitHub Pages entry-point routing — 2026-12-25
 - Fixed `files/index.html`: desktop and PS3 redirects are now relative to the current Pages origin instead of hardcoding `ps3-pro.github.io`.
 - Added `files/website/index.html` as the missing entry route; it selects the local `modern.html` or `classic.html` beside it.
