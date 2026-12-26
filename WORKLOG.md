@@ -1,3 +1,8 @@
+## Classic data source branch URLs repaired — 2026-12-25
+- Updated Classic's 30 direct PSN-Content raw URLs and three Recently-Played-Games raw URLs from the removed `master` branch to `main`. Both upstream repositories now expose `main` as their only branch; the previous games.tsv URL returned 404, stopping the sequential Classic database loader before it could reach the Vimm index.
+- The Vimm merge now only considers official-style PSN title IDs (four letters + five digits) as potential targets; external and synthetic rows remain standalone and cannot accidentally absorb Vimm buttons.
+- Validation: verified the upstream branch metadata, confirmed `games.tsv` is available on `main` and unavailable on `master`, checked that all 33 stale raw branch URLs are gone, and re-parsed all Classic inline scripts. No visual browser test or real Vimm download POST was performed.
+
 ## Vimm actions merged into Classic PSN game cards — 2026-12-25
 - Classic now joins Vimm FOLDER/ISO actions to an official PSN game card when title and region match exactly and the match is unambiguous. Existing PKG and RAP actions remain on the same card and in the details modal.
 - Vimm-only entries remain visible as standalone records when no unique same-region PSN match exists. Ambiguous title/region matches and duplicate Vimm entries are deliberately not auto-merged.
