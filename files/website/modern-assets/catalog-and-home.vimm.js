@@ -11313,7 +11313,7 @@ const input=document.createElement('input');input.type='hidden';input.name=name;
 document.body.appendChild(postForm);
 if(typeof window.showToastNotification==='function')window.showToastNotification('Vimm Download','Submitting the official download request…');
 HTMLFormElement.prototype.submit.call(postForm);
-setTimeout(()=>{if(postForm.isConnected)postForm.remove();},10000);
+setTimeout(()=>{if(postForm.isConnected)postForm.remove();btnElement?.removeAttribute("aria-busy");},10000);
 if(typeof playUiSuccess==='function')playUiSuccess();
 }catch(error){
 btnElement?.removeAttribute('aria-busy');
